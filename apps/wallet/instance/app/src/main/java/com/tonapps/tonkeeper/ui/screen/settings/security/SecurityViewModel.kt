@@ -30,6 +30,7 @@ class SecurityViewModel(
 
     private val _hasPasscodeFlow = MutableStateFlow<Boolean?>(null)
     val hasPasscodeFlow = _hasPasscodeFlow.asStateFlow().filterNotNull()
+    private val latestPasscodeObservation = LatestPasscodeObservation()
 
     val biometric: Boolean
         get() = settingsRepository.biometric
@@ -48,8 +49,12 @@ class SecurityViewModel(
     }
 
     fun refreshPasscodeState() {
+        val request = latestPasscodeObservation.begin()
         viewModelScope.launch(Dispatchers.IO) {
-            _hasPasscodeFlow.value = passcodeManager.hasPinCode()
+            val hasPasscode = passcodeManager.hasPinCode()
+            latestPasscodeObservation.publish(request) {
+                _hasPasscodeFlow.value = hasPasscode
+            }
         }
     }
 
